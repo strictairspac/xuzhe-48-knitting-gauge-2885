@@ -16,4 +16,21 @@ export type Parameters = Record<string, InputValue>
 export type Role = 'operator' | 'reviewer' | 'reader'
 export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; result: Result }
 export type Handoff = { runId: string; at: string; note: string }
-export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role }
+
+export type PieceSide = 'left' | 'right'
+export type PatternVersion = 'v20' | 'v21'
+export type CheckRecord = {
+  key: string // 幂等键：同一次登记重试复用同一键，重复提交不重复算件
+  piece: PieceSide
+  version: PatternVersion // 这片按哪一版验的
+  epoch: number // 登记时的版本代次
+  at: string
+  stale: boolean // 换版后晚到的旧版记录：留档但不抵当前版本
+}
+export type SwapState = {
+  version: PatternVersion // 师傅选定的当前定型版本
+  epoch: number // 版本代次，每换一次版 +1
+  checks: CheckRecord[]
+  deliveredAt: string // 空串 = 未交货
+}
+export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role; swap: SwapState }

@@ -1,12 +1,21 @@
 import { fields, seedRecords } from '../domain/records'
 import { controls } from '../domain/controls'
+import { deliver, initialSwap, registerCheck, switchVersion } from '../domain/swap'
 import { readState, writeState } from './storage'
 import { evaluate } from '../domain/analysis'
 import { validateFields } from './validation'
-import type { Item, Parameters, Role, Snapshot, State } from './types'
+import type { Item, Parameters, PatternVersion, PieceSide, Role, Snapshot, State } from './types'
+
+function normalize(state: State | undefined): State | undefined {
+  if (!state) return state
+  const swap = state.swap
+  const valid = swap && (swap.version === 'v20' || swap.version === 'v21')
+    && typeof swap.epoch === 'number' && Array.isArray(swap.checks) && typeof swap.deliveredAt === 'string'
+  return { ...state, swap: valid ? swap : initialSwap() }
+}
 
 export function createWorkspace() {
-  let current: State = readState() ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], role: 'operator' }
+  let current: State = normalize(readState()) ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], role: 'operator', swap: initialSwap() }
   const observers = new Set<() => void>()
 
   function commit(next: State) {
@@ -65,6 +74,27 @@ export function createWorkspace() {
       if (current.handoffs.some(handoff => handoff.runId === runId)) return '这份记录已签发。'
       const handoffs = [{ runId, at: new Date().toISOString(), note: note.trim() }, ...current.handoffs]
       return commit({ ...current, handoffs })
+    },
+    swapCheck(piece: PieceSide, version?: PatternVersion) {
+      if (current.role === 'reader') return '访客仅可查看已有结论。'
+      if (current.swap.deliveredAt) return '本件已交货，不再登记验片。'
+      const at = new Date().toISOString()
+      const { next, outcome } = registerCheck(current.swap, { piece, version: version ?? current.swap.version, at })
+      if (outcome === 'duplicate') return '这片本代已登记过，重试不重复算件。'
+      if (outcome === 'stale') return '旧版验片记录晚到，已留档但不抵新版。'
+      return commit({ ...current, swap: next })
+    },
+    swapSwitch(version: PatternVersion) {
+      if (current.role !== 'reviewer') return '请切换到复核员后换版。'
+      if (current.swap.deliveredAt) return '本件已交货，不再换版。'
+      if (version === current.swap.version) return '当前已是这一版。'
+      return commit({ ...current, swap: switchVersion(current.swap, version) })
+    },
+    swapDeliver() {
+      if (current.role !== 'reviewer') return '请切换到复核员后交货。'
+      const { next, error } = deliver(current.swap, new Date().toISOString())
+      if (error) return error
+      return commit({ ...current, swap: next })
     },
   }
 }

@@ -54,6 +54,13 @@ html[data-industry="3"] .hero-figure { background: color-mix(in oklch, var(--acc
 .checklist { max-height: 143px; overflow: auto; padding: 7px 10px; border: 1px solid var(--line); background: var(--bg); margin: 12px 0; }
 .checklist label { display: flex; align-items: center; gap: 7px; padding: 2px 0; font-size: 13px; }
 .result-stack { display: grid; gap: 19px; }
+.swap-grid { display: grid; gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; margin-bottom: 24px; }
+.piece-list { display: grid; gap: 10px; margin: 12px 0; }
+.piece-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 10px; align-items: center; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); }
+.piece-copy { display: grid; gap: 2px; min-width: 0; }
+.piece-copy small { font-size: 12px; }
+.check-log { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; max-height: 220px; overflow: auto; }
+.check-log li { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 10px; align-items: center; padding: 8px 12px; background: var(--bg); border: 1px solid var(--line); font-size: 13px; }
 .run-list { display: grid; gap: 8px; }
 .run-choice { text-align: left; display: grid; gap: 3px; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); }
 .run-choice[aria-pressed=true] { border-left: 4px solid var(--accent); padding-left: 9px; background: var(--panel-strong); }
@@ -62,6 +69,7 @@ html[data-industry="3"] .hero-figure { background: color-mix(in oklch, var(--acc
   .masthead { gap: 16px; padding-inline: 23px; }
   .masthead nav { gap: 14px; justify-content: start; }
   main { padding-top: 35px; }
+  .swap-grid { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 720px) {
   .masthead { grid-template-columns: 1fr auto; min-height: 78px; gap: 10px; padding: 13px 14px 8px; }
